@@ -156,7 +156,7 @@ public class Main extends Application {
         box.getChildren().addAll(
                 title,
                 turnLabel,
-                cards[0].root, cards[1].root,
+                cards[1].root, cards[0].root,
                 statusLabel,
                 new Separator(),
                 sectionTitle("PLAY"),
@@ -292,7 +292,7 @@ public class Main extends Application {
         int walls = readWallCount();
 
         // Players are passed as (player 1, player 2); a null entry means a human controls that side.
-        // In Human vs Computer the human always plays first (top) and the computer second (bottom).
+        // In Human vs Computer the human always plays first (bottom) and the computer second (top).
         Player ai = null;
         GameMode mode = GameMode.HUMAN_VS_HUMAN;
         String level = aiBox.getValue();
@@ -340,14 +340,12 @@ public class Main extends Application {
         File file = chooser.showSaveDialog(stage);
         if (file != null) {
             controller.saveGame(file);
-            statusLabel.setText("Game saved to " + file.getName());
         }
     }
 
     private void loadGame(Stage stage) {
         File file = quoridorFileChooser("Load Game").showOpenDialog(stage);
-        if (file != null) {
-            controller.loadGame(file);
+        if (file != null && controller.loadGame(file)) {
             syncSetupFromLoadedGame();
             refreshHud();
         }
@@ -373,7 +371,7 @@ public class Main extends Application {
                 modeBox.getSelectionModel().select(MODE_HVH);
                 playerNames = new String[] {"Player 1", "Player 2"};
             }
-            case HUMAN_VS_EASY -> selectComputer(AI_EASY_RANDOM, "Easy");
+            case HUMAN_VS_EASY -> selectComputer(AI_EASY_GREEDY, "Easy");
             case HUMAN_VS_MEDIUM -> selectComputer(AI_MEDIUM, "Medium");
             case HUMAN_VS_HARD -> selectComputer(AI_HARD, "Hard");
         }
@@ -388,8 +386,10 @@ public class Main extends Application {
 
     private void selectComputer(String level, String label) {
         modeBox.getSelectionModel().select(MODE_HVC);
-        // A save file records only the difficulty tier, so show the generic tier name for Easy.
-        if (!AI_EASY_RANDOM.equals(level)) aiBox.getSelectionModel().select(level);
+        boolean alreadyEasy = AI_EASY_RANDOM.equals(aiBox.getValue()) || AI_EASY_GREEDY.equals(aiBox.getValue());
+        if (!AI_EASY_GREEDY.equals(level) || !alreadyEasy) {
+            aiBox.getSelectionModel().select(level);
+        }
         playerNames = new String[] {"You", "Computer (" + label + ")"};
     }
 

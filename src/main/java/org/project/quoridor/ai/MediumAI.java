@@ -80,12 +80,12 @@ public class MediumAI implements Player {
         lastNodesSearched++;
 
         if (depth == 0 || state.isGameOver()) {
-            return evaluateNode(state, depth, aiPlayerId);
+            return evaluator.evaluate(state, aiPlayerId, depth);
         }
 
         List<Move> legalMoves = RuleEngine.getLegalMoves(state);
         if (legalMoves.isEmpty()) {
-            return evaluateNode(state, depth, aiPlayerId);
+            return evaluator.evaluate(state, aiPlayerId, depth);
         }
 
         Position prevPawnPos = state.getPawnPosition(state.getCurrentPlayer());
@@ -108,15 +108,6 @@ public class MediumAI implements Player {
         }
 
         return bestScore;
-    }
-
-    private double evaluateNode(BoardState state, int depth, int aiPlayerId) {
-        double score = evaluator.evaluate(state, aiPlayerId);
-        if (state.isGameOver()) {
-            // Prefer faster wins and slower losses when multiple lines reach a terminal state.
-            return state.getWinner() == aiPlayerId ? score + depth : score - depth;
-        }
-        return score;
     }
 
     public int getLastNodesSearched() {

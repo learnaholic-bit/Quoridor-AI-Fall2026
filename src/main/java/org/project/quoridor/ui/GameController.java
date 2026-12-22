@@ -262,10 +262,14 @@ public class GameController {
      * </pre>
      * Moves are written oldest first. The redo history is not saved.
      */
-    public void saveGame(File file) {
+    public boolean saveGame(File file) {
         if (state == null || file == null) {
             notifyStatus("Nothing to save.");
-            return;
+            return false;
+        }
+        if (aiThinking) {
+            notifyStatus("Wait for the AI to finish before saving.");
+            return false;
         }
 
         List<String> lines = new ArrayList<>();
@@ -287,19 +291,21 @@ public class GameController {
 
         try {
             Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
-            notifyStatus("Game saved.");
+            notifyStatus("Game saved to " + file.getName());
+            return true;
         } catch (IOException e) {
             notifyStatus("Failed to save game: " + e.getMessage());
+            return false;
         }
     }
 
-    public void loadGame(File file) {
+    public boolean loadGame(File file) {
         if (file == null) {
-            return;
+            return false;
         }
         if (aiThinking) {
             notifyStatus("Wait for the AI to finish before loading.");
-            return;
+            return false;
         }
 
         try {
@@ -383,10 +389,13 @@ public class GameController {
             if (state.isGameOver() || players[state.getCurrentPlayer()] != null) {
                 advanceTurn();
             }
+            return true;
         } catch (IOException e) {
             notifyStatus("Failed to load game: " + e.getMessage());
+            return false;
         } catch (RuntimeException e) {
             notifyStatus("Failed to load game: " + e.getMessage());
+            return false;
         }
     }
 

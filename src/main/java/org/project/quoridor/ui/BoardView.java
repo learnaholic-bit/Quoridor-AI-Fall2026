@@ -16,9 +16,9 @@ import javafx.scene.text.TextAlignment;
 import org.project.quoridor.model.BoardState;
 import org.project.quoridor.model.Move;
 import org.project.quoridor.model.Position;
-import org.project.quoridor.rules.RuleEngine;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -28,11 +28,12 @@ import java.util.function.Consumer;
  * state plus the current legal pawn moves through {@link #updateBoard}, and the view reports the
  * player's clicks back through {@link #setOnMoveSelected}.
  *
- * <p>Geometry: the board is an N x N grid of cells separated by thin "grooves". A wall stored at
- * {@code (r, c)} sits on the intersection of the four cells {@code (r,c) (r,c+1) (r+1,c) (r+1,c+1)}.
- * A horizontal wall fills the groove below row {@code r} across columns {@code c..c+1}; a vertical
- * wall fills the groove right of column {@code c} across rows {@code r..r+1}. This matches
- * {@code RuleEngine.isStepBlockedByWall}.
+ * <p>Geometry: the board is an N x N grid of cells separated by thin "grooves". Row {@code 0} is
+ * rendered at the bottom and row {@code N-1} at the top so Player 0 ("You" / "Player 1") starts at
+ * the bottom and advances upward. A wall stored at {@code (r, c)} sits on the intersection of the
+ * four cells {@code (r,c) (r,c+1) (r+1,c) (r+1,c+1)}. A horizontal wall fills the groove between row
+ * {@code r} and row {@code r+1} across columns {@code c..c+1}; a vertical wall fills the groove
+ * right of column {@code c} across rows {@code r..r+1}. This matches {@code RuleEngine.isStepBlockedByWall}.
  */
 public class BoardView extends Pane {
 
@@ -54,7 +55,7 @@ public class BoardView extends Pane {
     private final Canvas canvas = new Canvas();
 
     private BoardState currentState;
-    private List<Move> currentLegalMoves = List.of();
+    private Set<Move> currentLegalMoves = Set.of();
     private boolean wallMode = false;
     private boolean horizontalWall = true;
     private Move hoverPreview = null;
@@ -104,7 +105,7 @@ public class BoardView extends Pane {
 
     public void updateBoard(BoardState state, List<Move> legalMoves) {
         this.currentState = state;
-        this.currentLegalMoves = legalMoves != null ? legalMoves : List.of();
+        this.currentLegalMoves = legalMoves != null ? Set.copyOf(legalMoves) : Set.of();
         this.hoverPreview = null;
         render();
     }
@@ -155,7 +156,7 @@ public class BoardView extends Pane {
     /** Pixel geometry of the board for the current pane size. */
     private record Geometry(double x0, double y0, double cell, double groove, int n) {
         double cellX(int col) { return x0 + col * cell; }
-        double cellY(int row) { return y0 + row * cell; }
+        double cellY(int row) { return y0 + (n - 1 - row) * cell; }
         double centerX(int col) { return cellX(col) + cell / 2; }
         double centerY(int row) { return cellY(row) + cell / 2; }
         double size() { return n * cell; }
@@ -277,12 +278,12 @@ public class BoardView extends Pane {
         double h;
         if (horizontal) {
             x = geo.cellX(c) + geo.groove() / 2;
-            y = geo.cellY(r + 1) - thickness / 2;
+            y = geo.cellY(r) - thickness / 2;
             w = length;
             h = thickness;
         } else {
             x = geo.cellX(c + 1) - thickness / 2;
-            y = geo.cellY(r) + geo.groove() / 2;
+            y = geo.cellY(r + 1) + geo.groove() / 2;
             w = thickness;
             h = length;
         }
@@ -363,7 +364,7 @@ public class BoardView extends Pane {
         String name = winner == 0 ? player0Name : player1Name;
         String text = name.equals("You") ? "You win!" : name + " wins!";
 
-        double bandHeight = Math.max(48, geo.cell() * 1.3);
+        double bandHeight = Math.max(48, Math.min(92, geo.size() * 0.14));
         double y = geo.y0() + (geo.size() - bandHeight) / 2;
         g.setFill(Color.rgb(20, 28, 38, 0.9));
         g.fillRoundRect(geo.x0(), y, geo.size(), bandHeight, 16, 16);
@@ -372,10 +373,11 @@ public class BoardView extends Pane {
         g.strokeRoundRect(geo.x0() + 1.5, y + 1.5, geo.size() - 3, bandHeight - 3, 16, 16);
 
         g.setFill(Color.WHITE);
-        g.setFont(Font.font("System", FontWeight.BOLD, Math.max(18, geo.cell() * 0.55)));
+        double fontSize = Math.max(18, Math.min(36, geo.size() * 0.055));
+        g.setFont(Font.font("System", FontWeight.BOLD, fontSize));
         g.setTextAlign(TextAlignment.CENTER);
         g.setTextBaseline(VPos.CENTER);
-        g.fillText(text, geo.x0() + geo.size() / 2, y + bandHeight / 2);
+        g.fillText(text, geo.x0() + geo.size() / 2, y + bandHeight / 2, Math.max(1, geo.size() - 32));
     }
 
     // ------------------------------------------------------------------------------------------
@@ -392,16 +394,16 @@ public class BoardView extends Pane {
 
         if (!wallMode) {
             int col = (int) (relX / geo.cell());
-            int row = (int) (relY / geo.cell());
+            int row = (geo.n() - 1) - (int) (relY / geo.cell());
             return Move.pawn(row, col);
         }
 
-        // Wall mode: snap to the nearest grid intersection. Intersection k (1..n-1) lies between cell
-        // k-1 and cell k, which is exactly wall index k-1 in BoardState's wall grid.
+        // Wall mode: snap to the nearest grid intersection. With row 0 at the bottom,
+        // the groove between row r and row r+1 sits (wallGridSize - r) cells down from the top.
         int maxIndex = currentState.getWallGridSize() - 1;
         if (maxIndex < 0) return null; // 1x1 board: no walls possible
         int col = clamp((int) Math.round(relX / geo.cell()) - 1, 0, maxIndex);
-        int row = clamp((int) Math.round(relY / geo.cell()) - 1, 0, maxIndex);
+        int row = clamp(currentState.getWallGridSize() - (int) Math.round(relY / geo.cell()), 0, maxIndex);
         return Move.wall(row, col, horizontalWall);
     }
 
@@ -410,11 +412,7 @@ public class BoardView extends Pane {
     // ------------------------------------------------------------------------------------------
 
     private boolean isPreviewLegal(Move move) {
-        if (move.type() == Move.Type.PAWN) {
-            return currentLegalMoves.contains(move);
-        }
-        // Wall legality (overlap, crossing, path rule, walls left) is decided by the rule engine.
-        return RuleEngine.isValidMove(currentState, move);
+        return currentLegalMoves.contains(move);
     }
 
     private boolean isClickable(Move move) {

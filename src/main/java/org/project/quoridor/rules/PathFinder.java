@@ -2,6 +2,7 @@ package org.project.quoridor.rules;
 
 import org.project.quoridor.model.BoardState;
 import org.project.quoridor.model.Direction;
+import org.project.quoridor.model.Move;
 import org.project.quoridor.model.Position;
 
 import java.util.ArrayDeque;
@@ -116,6 +117,17 @@ public class PathFinder {
         }
         Collections.reverse(path);
         return path;
+    }
+
+    /**
+     * Returns true if placing the given wall move cuts at least one step along {@code path}.
+     */
+    public static boolean doesWallCutPath(List<Position> path, Move wallMove) {
+        if (wallMove == null || wallMove.type() != Move.Type.WALL || wallMove.target() == null) {
+            return false;
+        }
+        Position target = wallMove.target();
+        return doesWallCutPath(path, target.row(), target.col(), wallMove.isHorizontal());
     }
 
     /**

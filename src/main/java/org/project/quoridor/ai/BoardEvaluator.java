@@ -91,4 +91,17 @@ public class BoardEvaluator {
                 + wallWeight * wallDiff
                 + mobilityWeight * mobilityDiff;
     }
+
+    /**
+     * Evaluates {@code state} from {@code playerId}'s perspective during tree search,
+     * adjusting terminal win/loss scores by {@code remainingDepth} so faster wins and
+     * slower losses are preferred.
+     */
+    public double evaluate(BoardState state, int playerId, int remainingDepth) {
+        double score = evaluate(state, playerId);
+        if (state.isGameOver()) {
+            return state.getWinner() == playerId ? score + remainingDepth : score - remainingDepth;
+        }
+        return score;
+    }
 }
