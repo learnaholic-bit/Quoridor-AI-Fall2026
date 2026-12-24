@@ -1,0 +1,6 @@
+matchup,player_a,player_b,games,seed_start,wins_a,wins_b,draws,win_rate_a_pct,win_rate_b_pct,avg_plies,avg_hard_depth
+"Easy (Random) vs Medium","Easy (Random)","Medium (d=3)",50,4732026,0,50,0,0.00,100.00,28.10,0.00
+"Easy (Greedy) vs Medium","Easy (Greedy)","Medium (d=3)",50,4742026,0,50,0,0.00,100.00,23.94,0.00
+"Easy (Random) vs Hard","Easy (Random)","Hard (ID+AB+MO)",50,4752026,0,50,0,0.00,100.00,28.62,5.71
+"Easy (Greedy) vs Hard","Easy (Greedy)","Hard (ID+AB+MO)",50,4762026,0,50,0,0.00,100.00,26.46,4.05
+"Medium vs Hard","Medium (d=3)","Hard (ID+AB+MO)",50,4772026,0,50,0,0.00,100.00,63.82,10.32
